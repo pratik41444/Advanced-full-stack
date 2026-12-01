@@ -29,6 +29,7 @@
         <dl class="detail-grid">
             <div class="detail-item"><dt>Phone number</dt><dd>{{ $student->phone }}</dd></div>
             <div class="detail-item"><dt>Date of birth</dt><dd>{{ $student->date_of_birth?->format('F j, Y') ?? 'Not provided' }}</dd></div>
+            <div class="detail-item"><dt>Age</dt><dd>{{ $student->age ?? 'Not available' }}</dd></div>
             <div class="detail-item detail-item-wide"><dt>Address</dt><dd>{{ $student->address ?: 'Not provided' }}</dd></div>
             <div class="detail-item"><dt>Record created</dt><dd>{{ $student->created_at->format('F j, Y') }}</dd></div>
             <div class="detail-item"><dt>Last updated</dt><dd>{{ $student->updated_at->format('F j, Y') }}</dd></div>

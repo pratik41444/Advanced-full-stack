@@ -52,6 +52,28 @@ test('students can be created, viewed, updated, and deleted', function () {
     $this->assertDatabaseMissing('students', ['id' => $student->id]);
 });
 
+test('student details show computed age and handle missing birth dates', function () {
+    $this->travelTo(new DateTimeImmutable('2026-12-01T00:00:00+00:00'));
+    $student = Student::factory()->create(['date_of_birth' => '2000-11-30']);
+    $studentWithoutBirthDate = Student::factory()->create(['date_of_birth' => null]);
+
+    expect($student->age)->toBe(26)
+        ->and($studentWithoutBirthDate->age)->toBeNull();
+
+    $this->get(route('students.show', $student))
+        ->assertSee('Age')
+        ->assertSee('26');
+    $this->get(route('students.show', $studentWithoutBirthDate))
+        ->assertSee('Not available');
+
+    $this->travelBack();
+});
+
+test('student model binding returns not found for unknown records', function () {
+    $this->get(route('students.show', ['student' => 9999]))
+        ->assertNotFound();
+});
+
 test('student search filters results and pagination retains the query', function () {
     Student::factory()->count(11)->create(['name' => 'Taylor Learner']);
     Student::factory()->create(['name' => 'Morgan Learner']);

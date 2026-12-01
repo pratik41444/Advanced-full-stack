@@ -74,6 +74,11 @@ test('course filters combine difficulty and availability', function () {
         ->assertDontSee('Advanced Painting');
 });
 
+test('course model binding returns not found for unknown records', function () {
+    $this->get(route('courses.show', ['course' => 9999]))
+        ->assertNotFound();
+});
+
 test('course forms reject invalid duration fee and difficulty values', function () {
     $this->from(route('courses.create'))
         ->post(route('courses.store'), [
