@@ -8,6 +8,7 @@ use App\Models\Course;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -22,6 +23,9 @@ class CourseController extends Controller
         ]);
 
         $courses = Course::query()
+            ->when($request->user()->role !== 'admin', function (Builder $query) use ($request): void {
+                $query->where('user_id', $request->user()->id);
+            })
             ->when($filters['search'] ?? null, function (Builder $query, string $search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->where('name', 'like', "%{$search}%")
@@ -49,7 +53,7 @@ class CourseController extends Controller
 
     public function store(StoreCourseRequest $request): RedirectResponse
     {
-        $course = Course::create($request->validated());
+        $course = $request->user()->courses()->create($request->validated());
 
         return redirect()
             ->route('courses.show', $course)
@@ -58,16 +62,21 @@ class CourseController extends Controller
 
     public function show(Course $course): View
     {
+        Gate::authorize('manage-course', $course);
+
         return view('courses.show', compact('course'));
     }
 
     public function edit(Course $course): View
     {
+        Gate::authorize('manage-course', $course);
+
         return view('courses.edit', compact('course'));
     }
 
     public function update(UpdateCourseRequest $request, Course $course): RedirectResponse
     {
+        Gate::authorize('manage-course', $course);
         $course->update($request->validated());
 
         return redirect()
@@ -77,6 +86,7 @@ class CourseController extends Controller
 
     public function destroy(Course $course): RedirectResponse
     {
+        Gate::authorize('manage-course', $course);
         $course->delete();
 
         return redirect()

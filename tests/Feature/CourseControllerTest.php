@@ -1,9 +1,15 @@
 <?php
 
 use App\Models\Course;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->user = User::factory()->create();
+    $this->actingAs($this->user);
+});
 
 test('courses can be created, viewed, updated, and deleted', function () {
     $payload = [
@@ -17,7 +23,9 @@ test('courses can be created, viewed, updated, and deleted', function () {
 
     $this->get(route('courses.create'))->assertSee('Create a course');
 
-    $this->post(route('courses.store'), $payload)
+    $otherUser = User::factory()->create();
+
+    $this->post(route('courses.store'), [...$payload, 'user_id' => $otherUser->id])
         ->assertRedirect(route('courses.show', Course::query()->where('name', $payload['name'])->firstOrFail()))
         ->assertSessionHas('success', 'Course added successfully.');
 
@@ -25,6 +33,7 @@ test('courses can be created, viewed, updated, and deleted', function () {
     $this->assertModelExists($course);
     $this->assertDatabaseHas('courses', [
         'id' => $course->id,
+        'user_id' => $this->user->id,
         'name' => $payload['name'],
         'fee' => '1450.50',
         'difficulty' => 'Medium',
@@ -64,14 +73,58 @@ test('courses can be created, viewed, updated, and deleted', function () {
 });
 
 test('course filters combine difficulty and availability', function () {
-    Course::factory()->create(['name' => 'Intermediate Drawing', 'difficulty' => 'Medium', 'is_active' => true]);
-    Course::factory()->create(['name' => 'Advanced Drawing', 'difficulty' => 'Hard', 'is_active' => false]);
-    Course::factory()->create(['name' => 'Advanced Painting', 'difficulty' => 'Hard', 'is_active' => true]);
+    Course::factory()->for($this->user)->create(['name' => 'Intermediate Drawing', 'difficulty' => 'Medium', 'is_active' => true]);
+    Course::factory()->for($this->user)->create(['name' => 'Advanced Drawing', 'difficulty' => 'Hard', 'is_active' => false]);
+    Course::factory()->for($this->user)->create(['name' => 'Advanced Painting', 'difficulty' => 'Hard', 'is_active' => true]);
 
     $this->get(route('courses.index', ['difficulty' => 'Hard', 'status' => 'inactive']))
         ->assertSee('Advanced Drawing')
         ->assertDontSee('Intermediate Drawing')
         ->assertDontSee('Advanced Painting');
+});
+
+test('users can only view edit update and delete their own courses', function () {
+    $otherUser = User::factory()->create();
+    $course = Course::factory()->for($otherUser)->create();
+
+    $this->get(route('courses.show', $course))->assertForbidden();
+    $this->get(route('courses.edit', $course))->assertForbidden();
+    $this->put(route('courses.update', $course), [
+        'name' => 'Unauthorized update',
+        'description' => $course->description,
+        'duration' => $course->duration,
+        'fee' => $course->fee,
+        'difficulty' => $course->difficulty,
+        'is_active' => '1',
+    ])->assertForbidden();
+    $this->delete(route('courses.destroy', $course))->assertForbidden();
+
+    $this->assertDatabaseHas('courses', [
+        'id' => $course->id,
+        'name' => $course->name,
+        'user_id' => $otherUser->id,
+    ]);
+    $this->get(route('courses.index'))->assertDontSee($course->name);
+});
+
+test('administrators can view and manage any course', function () {
+    $this->user->forceFill(['role' => 'admin'])->save();
+    $otherUser = User::factory()->create();
+    $course = Course::factory()->for($otherUser)->create();
+
+    $this->get(route('courses.index'))->assertSee($course->name);
+    $this->get(route('courses.show', $course))->assertOk();
+    $this->put(route('courses.update', $course), [
+        'name' => 'Admin updated course',
+        'description' => $course->description,
+        'duration' => $course->duration,
+        'fee' => $course->fee,
+        'difficulty' => $course->difficulty,
+        'is_active' => '1',
+    ])->assertRedirect(route('courses.show', $course));
+
+    $this->delete(route('courses.destroy', $course))->assertRedirect(route('courses.index'));
+    $this->assertDatabaseMissing('courses', ['id' => $course->id]);
 });
 
 test('course model binding returns not found for unknown records', function () {

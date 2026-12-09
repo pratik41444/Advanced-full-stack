@@ -1,9 +1,14 @@
 <?php
 
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->actingAs(User::factory()->create());
+});
 
 test('students can be created, viewed, updated, and deleted', function () {
     $payload = [
@@ -72,6 +77,14 @@ test('student details show computed age and handle missing birth dates', functio
 test('student model binding returns not found for unknown records', function () {
     $this->get(route('students.show', ['student' => 9999]))
         ->assertNotFound();
+});
+
+test('student records are shared with every authenticated user', function () {
+    $student = Student::factory()->create(['name' => 'Shared Institute Student']);
+    $this->actingAs(User::factory()->create());
+
+    $this->get(route('students.index'))->assertSee($student->name);
+    $this->get(route('students.show', $student))->assertOk();
 });
 
 test('student search filters results and pagination retains the query', function () {

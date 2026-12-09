@@ -9,35 +9,17 @@
 </head>
 <body>
     <div class="app-frame">
-        <aside class="sidebar" aria-label="Main navigation">
-            <a class="brand" href="{{ route('dashboard') }}">
-                <span class="brand-mark" aria-hidden="true">C</span>
-                <span class="brand-copy">Training Institute<small>Institute workspace</small></span>
-            </a>
-
-            <div class="nav-group">
-                <p class="nav-caption">Workspace</p>
-                <a class="nav-link {{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}">
-                    <span class="nav-symbol" aria-hidden="true">01</span> Overview
-                </a>
-                <a class="nav-link {{ request()->routeIs('students.*') ? 'is-active' : '' }}" href="{{ route('students.index') }}">
-                    <span class="nav-symbol" aria-hidden="true">02</span> Students
-                </a>
-                <a class="nav-link {{ request()->routeIs('courses.*') ? 'is-active' : '' }}" href="{{ route('courses.index') }}">
-                    <span class="nav-symbol" aria-hidden="true">03</span> Courses
-                </a>
-            </div>
-
-            <div class="sidebar-note">
-                <span class="status-dot" aria-hidden="true"></span>
-                <div><strong>Workshop 01</strong><small>Student & course records</small></div>
-            </div>
-        </aside>
+        @include('components.navbar')
 
         <div class="main-column">
             <header class="topbar">
                 <span>TRAINING INSTITUTE <span class="topbar-divider">/</span> MANAGEMENT</span>
-                <span class="topbar-date">{{ now()->format('D, M j') }}</span>
+                <span class="topbar-date">
+                    @auth
+                        {{ auth()->user()->name }} ·
+                    @endauth
+                    {{ now()->format('D, M j') }}
+                </span>
             </header>
 
             <main class="main-content">

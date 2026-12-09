@@ -6,6 +6,23 @@
 @section('subheading', 'A clear view of the people and learning programs in your institute.')
 
 @section('content')
+    @guest
+        <section class="welcome-panel">
+            <div>
+                <p class="panel-kicker">TRAINING INSTITUTE WORKSPACE</p>
+                <h2>Manage learning, together.</h2>
+                <p>Sign in or create an account to manage courses and shared student records.</p>
+            </div>
+            <div class="welcome-actions">
+                <a class="button button-light" href="{{ route('register') }}">Register <span aria-hidden="true">→</span></a>
+                <a class="welcome-secondary" href="{{ route('login') }}">Log in</a>
+            </div>
+            <span class="welcome-orbit orbit-one" aria-hidden="true"></span>
+            <span class="welcome-orbit orbit-two" aria-hidden="true"></span>
+        </section>
+    @endguest
+
+    @auth
     <section class="welcome-panel">
         <div>
             <p class="panel-kicker">THE WORKSHOP STARTS HERE</p>
@@ -78,4 +95,5 @@
             @endforelse
         </article>
     </section>
+    @endauth
 @endsection
