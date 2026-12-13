@@ -15,10 +15,45 @@ class TaskController extends Controller
      */
     public function index(Request $request)
     {
-        $tasks = $request->user()->isAdmin()
-            ? Task::latest()->get()
-            : $request->user()->tasks()->latest()->get();
+        $query = $request->user()->isAdmin()
+            ? Task::query()
+            : $request->user()->tasks();
+
+        if ($request->filled('search')) {
+            $query->where('title', 'like', '%' . $request->search . '%');
+        }
+
+        $tasks = $query->latest()->paginate(10)->withQueryString();
+
+        if ($request->ajax()) {
+            return response()->json([
+                'tasks' => $tasks->getCollection()->map(fn (Task $task) => [
+                    'id' => $task->id,
+                    'title' => $task->title,
+                    'status' => $task->status,
+                    'status_label' => ucfirst(str_replace('_', ' ', $task->status)),
+                    'due_date' => $task->due_date?->format('M d, Y') ?? 'Not set',
+                    'can_manage' => Gate::allows('manage-task', $task),
+                    'show_url' => route('tasks.show', $task),
+                    'edit_url' => route('tasks.edit', $task),
+                ]),
+                'pagination' => [
+                    'current_page' => $tasks->currentPage(),
+                    'last_page' => $tasks->lastPage(),
+                    'prev_page_url' => $tasks->previousPageUrl(),
+                    'next_page_url' => $tasks->nextPageUrl(),
+                ],
+            ]);
+        }
+
         return view("tasks.index", compact('tasks'));
+    }
+
+    public function delete(Task $task)
+    {
+        Gate::authorize('manage-task', $task);
+
+        return view('tasks.partials.delete-confirmation', compact('task'));
     }
 
     /**
@@ -79,10 +114,14 @@ class TaskController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Task $task)
+    public function destroy(Request $request, Task $task)
     {
         Gate::authorize('manage-task', $task);
         $task->delete();
+
+        if ($request->ajax()) {
+            return response()->noContent();
+        }
 
         return redirect()
             ->route('tasks.index')
