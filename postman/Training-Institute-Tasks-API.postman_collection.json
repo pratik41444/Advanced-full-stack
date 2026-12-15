@@ -1,0 +1,355 @@
+{
+  "info": {
+    "_postman_id": "d25b8b14-d966-4c54-880a-d46fe3a15a91",
+    "name": "Training Institute Tasks API",
+    "description": "CRUD, HTTP method, validation, and not-found checks for the Tasks API. Run requests in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8015"
+    },
+    {
+      "key": "taskId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "List tasks",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET returns 200 and a task array', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().data).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create task",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman CRUD {{$guid}}\",\n  \"description\": \"Created by the Postman method checks\",\n  \"status\": \"pending\",\n  \"due_date\": \"2026-12-30\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/tasks"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('POST returns 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "pm.test('POST returns a complete task resource', function () {",
+              "    const task = pm.response.json().data;",
+              "    pm.expect(task).to.include.all.keys('id', 'title', 'description', 'status', 'due_date', 'created_at', 'updated_at');",
+              "    pm.expect(task.title).to.match(/^Postman CRUD /);",
+              "    pm.expect(task.status).to.eql('pending');",
+              "    pm.collectionVariables.set('taskId', String(task.id));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List tasks after create",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Created task appears in the collection', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const tasks = pm.response.json().data;",
+              "    pm.expect(tasks).to.be.an('array');",
+              "    pm.expect(tasks.some(function (task) { return String(task.id) === String(pm.collectionVariables.get('taskId')); })).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get task by ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET by ID returns the created task', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().data.id).to.eql(Number(pm.collectionVariables.get('taskId')));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Replace task (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman PUT replacement\",\n  \"description\": \"Replaced by PUT\",\n  \"status\": \"pending\",\n  \"due_date\": \"2026-12-31\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('PUT replaces the task and returns 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const task = pm.response.json().data;",
+              "    pm.expect(task.title).to.eql('Postman PUT replacement');",
+              "    pm.expect(task.description).to.eql('Replaced by PUT');",
+              "    pm.expect(task.due_date).to.eql('2026-12-31');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update task (PATCH)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"completed\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('PATCH updates only the supplied status', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const task = pm.response.json().data;",
+              "    pm.expect(task.status).to.eql('completed');",
+              "    pm.expect(task.title).to.eql('Postman PUT replacement');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject invalid task",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"\",\n  \"status\": \"unknown\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/tasks"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Invalid POST returns 422 with validation errors', function () {",
+              "    pm.response.to.have.status(422);",
+              "    const errors = pm.response.json().errors;",
+              "    pm.expect(errors).to.have.property('title');",
+              "    pm.expect(errors).to.have.property('status');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete task",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('DELETE returns 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "    pm.expect(pm.response.text()).to.eql('');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Confirm deleted task returns 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Deleted task cannot be retrieved', function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get unknown task returns 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tasks/999999999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unknown task returns 404', function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
