@@ -83,22 +83,63 @@ test('student records are shared with every authenticated user', function () {
     $student = Student::factory()->create(['name' => 'Shared Institute Student']);
     $this->actingAs(User::factory()->create());
 
-    $this->get(route('students.index'))->assertSee($student->name);
+    $this->get(route('students.index'))
+        ->assertOk()
+        ->assertDontSee($student->name);
+    $this->getJson(route('students.data'))
+        ->assertOk()
+        ->assertJsonFragment(['name' => $student->name]);
     $this->get(route('students.show', $student))->assertOk();
 });
 
-test('student search filters results and pagination retains the query', function () {
+test('student index only returns the page while student data is fetched separately', function () {
+    Student::factory()->create(['name' => 'Loaded Later Student']);
+
+    $this->get(route('students.index'))
+        ->assertOk()
+        ->assertDontSee('Loaded Later Student')
+        ->assertSee('id="student-table-body"', false);
+
+    $this->getJson(route('students.data'))
+        ->assertOk()
+        ->assertJsonPath('current_page', 1)
+        ->assertJsonPath('last_page', 1)
+        ->assertJsonPath('students.0.name', 'Loaded Later Student');
+});
+
+test('student data search is paginated and clamps pages past the last page', function () {
+    Student::factory()->count(11)->create(['name' => 'Taylor Learner']);
+
+    $this->getJson(route('students.data', ['search' => 'Taylor', 'page' => 2]))
+        ->assertOk()
+        ->assertJsonPath('current_page', 2)
+        ->assertJsonPath('last_page', 2)
+        ->assertJsonCount(1, 'students')
+        ->assertJsonPath('students.0.name', 'Taylor Learner');
+
+    $this->getJson(route('students.data', ['search' => 'Taylor', 'page' => 20]))
+        ->assertOk()
+        ->assertJsonPath('current_page', 2)
+        ->assertJsonCount(1, 'students');
+});
+
+test('student data search filters results across paginated requests', function () {
     Student::factory()->count(11)->create(['name' => 'Taylor Learner']);
     Student::factory()->create(['name' => 'Morgan Learner']);
 
-    $this->get(route('students.index', ['search' => 'Taylor']))
-        ->assertSee('Taylor Learner')
-        ->assertDontSee('Morgan Learner')
-        ->assertSee('page=2', false);
+    $this->getJson(route('students.data', ['search' => 'Taylor']))
+        ->assertOk()
+        ->assertJsonPath('current_page', 1)
+        ->assertJsonPath('last_page', 2)
+        ->assertJsonCount(10, 'students')
+        ->assertJsonMissing(['name' => 'Morgan Learner']);
 
-    $this->get(route('students.index', ['search' => 'Taylor', 'page' => 2]))
-        ->assertSee('Taylor Learner')
-        ->assertSee('Search name, email or phone');
+    $this->getJson(route('students.data', ['search' => 'Taylor', 'page' => 2]))
+        ->assertOk()
+        ->assertJsonPath('current_page', 2)
+        ->assertJsonPath('last_page', 2)
+        ->assertJsonCount(1, 'students')
+        ->assertJsonPath('students.0.name', 'Taylor Learner');
 });
 
 test('student forms reject missing required data and duplicate email addresses', function () {

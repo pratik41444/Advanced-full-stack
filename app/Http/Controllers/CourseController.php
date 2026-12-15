@@ -6,6 +6,7 @@ use App\Http\Requests\StoreCourseRequest;
 use App\Http\Requests\UpdateCourseRequest;
 use App\Models\Course;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -44,6 +45,34 @@ class CourseController extends Controller
             ->withQueryString();
 
         return view('courses.index', compact('courses'));
+    }
+
+    public function search(Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'difficulty' => ['nullable', Rule::in(['Easy', 'Medium', 'Hard'])],
+            'status' => ['nullable', Rule::in(['active', 'inactive'])],
+        ]);
+
+        $courses = Course::query()
+            ->when($request->user()->role !== 'admin', function (Builder $query) use ($request): void {
+                $query->where('user_id', $request->user()->id);
+            })
+            ->when($filters['search'] ?? null, function (Builder $query, string $search): void {
+                $query->where('name', 'like', "%{$search}%");
+            })
+            ->when($filters['difficulty'] ?? null, function (Builder $query, string $difficulty): void {
+                $query->where('difficulty', $difficulty);
+            })
+            ->when($filters['status'] ?? null, function (Builder $query, string $status): void {
+                $query->where('is_active', $status === 'active');
+            })
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get(['id', 'name', 'description', 'duration', 'fee', 'difficulty', 'is_active']);
+
+        return response()->json($courses);
     }
 
     public function create(): View

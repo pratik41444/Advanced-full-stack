@@ -83,6 +83,26 @@ test('course filters combine difficulty and availability', function () {
         ->assertDontSee('Advanced Painting');
 });
 
+test('course search only returns matching courses owned by the current user', function () {
+    Course::factory()->for($this->user)->create(['name' => 'Laravel Foundations']);
+    Course::factory()->for($this->user)->create(['name' => 'Vue Foundations']);
+    Course::factory()->create(['name' => 'Laravel Administration']);
+
+    $this->getJson(route('courses.search', ['search' => 'Laravel']))
+        ->assertOk()
+        ->assertJsonCount(1)
+        ->assertJsonFragment(['name' => 'Laravel Foundations']);
+});
+
+test('administrators can search courses owned by all users', function () {
+    $this->user->forceFill(['role' => 'admin'])->save();
+    Course::factory()->create(['name' => 'Laravel Administration']);
+
+    $this->getJson(route('courses.search', ['search' => 'Laravel']))
+        ->assertOk()
+        ->assertJsonFragment(['name' => 'Laravel Administration']);
+});
+
 test('users can only view edit update and delete their own courses', function () {
     $otherUser = User::factory()->create();
     $course = Course::factory()->for($otherUser)->create();

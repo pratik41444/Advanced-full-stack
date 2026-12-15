@@ -37,7 +37,7 @@
                 <thead>
                     <tr><th scope="col">Course</th><th scope="col">Duration</th><th scope="col">Fee</th><th scope="col">Level</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
                 </thead>
-                <tbody>
+                <tbody id="course-results">
                     @forelse ($courses as $course)
                         <tr>
                             <td>
@@ -71,4 +71,100 @@
             <div class="pagination-wrap">{{ $courses->links() }}</div>
         @endif
     </section>
+
+    <script>
+        const searchInput = document.querySelector('#course-search');
+        const courseResults = document.querySelector('#course-results');
+        const courseSearchUrl = @json(route('courses.search'));
+        let searchTimeout;
+        let courseController = null;
+
+        async function searchCourses(search) {
+            if (courseController) {
+                courseController.abort();
+            }
+
+            courseController = new AbortController();
+            const parameters = new URLSearchParams({
+                search,
+                difficulty: document.querySelector('#course-difficulty').value,
+                status: document.querySelector('#course-status').value,
+            });
+
+            try {
+                const response = await fetch(`${courseSearchUrl}?${parameters}`, {
+                    headers: { Accept: 'application/json' },
+                    signal: courseController.signal,
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Course search failed with status ${response.status}.`);
+                }
+
+                const courses = await response.json();
+                courseResults.innerHTML = courses.length
+                    ? courses.map(buildTableRow).join('')
+                    : '<tr><td colspan="6">No courses found.</td></tr>';
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    return;
+                }
+
+                console.error('Unable to search courses.', error);
+                courseResults.innerHTML = '<tr><td colspan="6">Unable to load courses. Please try again.</td></tr>';
+            }
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;',
+            })[character]);
+        }
+
+        function buildTableRow(course) {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+            const courseId = encodeURIComponent(course.id);
+            const safeId = escapeHtml(course.id);
+            const name = escapeHtml(course.name);
+            const courseDescription = String(course.description ?? '');
+            const description = escapeHtml(courseDescription.length > 58
+                ? `${courseDescription.slice(0, 55)}...`
+                : courseDescription);
+            const difficulty = escapeHtml(course.difficulty);
+            const isActive = Boolean(course.is_active);
+
+            return `
+                <tr>
+                    <td>
+                        <a class="course-cell" href="/courses/${courseId}">
+                            <span class="avatar avatar-violet">${escapeHtml(String(course.name ?? '').charAt(0).toUpperCase())}</span>
+                            <span><strong>${name}</strong><small>${description}</small></span>
+                        </a>
+                    </td>
+                    <td>${escapeHtml(course.duration)} weeks</td>
+                    <td class="fee-cell">${Number(course.fee).toFixed(2)}</td>
+                    <td><span class="tag tag-${escapeHtml(String(course.difficulty ?? '').toLowerCase())}">${difficulty}</span></td>
+                    <td><span class="status-pill ${isActive ? 'status-active' : 'status-inactive'}"><span aria-hidden="true"></span>${isActive ? 'Active' : 'Inactive'}</span></td>
+                    <td class="table-actions">
+                        <a class="row-action" href="/courses/${courseId}">View</a>
+                        <a class="row-action" href="/courses/${courseId}/edit">Edit</a>
+                        <form action="/courses/${courseId}" method="POST" onsubmit="return confirm('Remove this course?')">
+                            <input type="hidden" name="_token" value="${escapeHtml(csrfToken)}" autocomplete="off">
+                            <input type="hidden" name="_method" value="DELETE">
+                            <button class="row-action row-action-danger" type="submit">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            `;
+        }
+
+        searchInput.addEventListener('input', function () {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => searchCourses(this.value), 300);
+        });
+    </script>
 @endsection

@@ -35,6 +35,6 @@
 
     <div class="sidebar-note">
         <span class="status-dot" aria-hidden="true"></span>
-        <div><strong>Workshop 4</strong><small>Shared institute workspace</small></div>
+        <div><strong>Workshop 5</strong><small>Shared institute workspace</small></div>
     </div>
 </aside>

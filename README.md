@@ -7,17 +7,19 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
-## Training Institute Workshop 4
+## Training Institute Workshop 5
 
-This workshop adds registration, login and logout, user-owned courses, shared student records, and administrator access. Regular users can manage only their own courses; administrators can manage every course and student.
+Building on Workshop 4 authentication and authorization, this workshop adds debounced Fetch-based course search and server-side student search with pagination. Course search preserves ownership rules for regular users and lets administrators search all courses.
 
-Before applying the course ownership migration, back up the database and ensure the courses table is empty, as required by the workshop. Then run:
+For a fresh local setup, migrate the database and seed the workshop administrator:
 
 ```bash
 php artisan migrate
 php artisan db:seed --class=AdminSeeder
 php artisan test
 ```
+
+The student page loads its rows from the authenticated `/students/data` endpoint; the course page searches through `/courses/search`.
 
 The local workshop administrator is `admin@example.com` with password `Admin@123`. This is a demo credential and must not be used outside a local workshop environment.
 
