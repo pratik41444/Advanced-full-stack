@@ -8,22 +8,22 @@
 
     <title>{{ $title ?? 'Task Manager' }}</title>
 
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body>
+<body class="bg-slate-50 text-slate-800">
 
-    <div class="app-layout">
+    <div class="min-h-screen md:flex">
 
         <x-navigation />
 
-        <div class="main-content">
+        <div class="min-w-0 flex-1">
 
-            <header class="topbar">
+            <header class="border-b border-slate-200 bg-white px-4 py-5 font-semibold md:px-8">
                 Task Management System
             </header>
 
-            <main class="content">
+            <main class="mx-auto max-w-7xl p-4 md:p-8">
 
                 {{ $slot }}
 

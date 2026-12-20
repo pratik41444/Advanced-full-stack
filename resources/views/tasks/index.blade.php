@@ -4,7 +4,7 @@
         title="All Tasks"
         description="Manage and track your tasks">
         <a href="{{ route('tasks.create') }}"
-            class="btn btn-primary">
+            class="inline-flex items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
             + Create Task
         </a>
     </x-page-header>
@@ -15,84 +15,18 @@
     </x-alert>
     @endif
 
-    <div class="card">
+    <div class="mb-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <x-searchbar id="search" placeholder="Search tasks..." />
 
-        <div class="table-wrapper" id="task-table">
-
-            <table>
-
-                <thead>
-                    <tr>
-                        <th>Task</th>
-                        <th>Status</th>
-                        <th>Due Date</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    @forelse($tasks as $task)
-
-                    <tr>
-                        <td>
-                            <strong>{{ $task->title }}</strong>
-                        </td>
-
-                        <td>
-                            <span class="badge badge-{{ $task->status }}">
-                                {{ ucfirst(str_replace('_', ' ', $task->status)) }}
-                            </span>
-                        </td>
-
-                        <td>
-                            {{ $task->due_date?->format('M d, Y') ?? 'Not set' }}
-                        </td>
-
-                        <td>
-                            <div class="actions">
-
-                                <a href="{{ route('tasks.show', $task) }}"
-                                    class="btn btn-outline">
-                                    View
-                                </a>
-
-                                @can('manage-task', $task)
-                                <a href="{{ route('tasks.edit', $task) }}"
-                                    class="btn btn-secondary">
-                                    Edit
-                                </a>
-
-                                <button type="button"
-                                    class="btn btn-danger"
-                                    data-id="{{ $task->id }}"
-                                    onclick="openDeleteModal(this)">
-                                    Delete
-                                </button>
-                                @endcan
-
-                            </div>
-                        </td>
-                    </tr>
-
-                    @empty
-
-                    <tr>
-                        <td colspan="4">
-                            <div class="empty-state">
-                                <h3>No tasks found</h3>
-                                <p>Create your first task to get started.</p>
-                            </div>
-                        </td>
-                    </tr>
-
-                    @endforelse
-
-                </tbody>
-
-            </table>
-
+        <div id="task-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            @forelse($tasks as $task)
+                <x-task-card :task="$task" />
+            @empty
+                <div class="col-span-full py-10 text-center text-slate-500">
+                    <h3 class="mb-1 text-lg font-semibold text-slate-700">No tasks found</h3>
+                    <p>Create your first task to get started.</p>
+                </div>
+            @endforelse
         </div>
 
         <div id="task-pagination" class="pagination">
@@ -101,7 +35,7 @@
                     @for($page = 1; $page <= $tasks->lastPage(); $page++)
                         <button
                             type="button"
-                            class="btn btn-outline"
+                            class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                             data-page="{{ $page }}"
                             @disabled($page === $tasks->currentPage())
                         >
