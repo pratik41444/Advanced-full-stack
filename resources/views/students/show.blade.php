@@ -8,31 +8,31 @@
 @endsection
 
 @section('content')
-    <section class="content-card detail-card">
-        <div class="detail-toolbar">
-            <a class="text-link" href="{{ route('students.index') }}"><span aria-hidden="true">&larr;</span> All students</a>
-            <div class="form-actions">
-                <a class="button button-outline" href="{{ route('students.edit', $student) }}">Edit profile</a>
+    <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+        <div class="flex flex-col gap-3 border-b border-gray-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <a class="text-sm font-medium text-blue-600 hover:text-blue-800" href="{{ route('students.index') }}"><span aria-hidden="true">&larr;</span> All students</a>
+            <div class="flex flex-wrap gap-3">
+                <a class="inline-flex rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50" href="{{ route('students.edit', $student) }}">Edit profile</a>
                 <form action="{{ route('students.destroy', $student) }}" method="POST" onsubmit="return confirm('Remove this student?')">
                     @csrf
                     @method('DELETE')
-                    <button class="button button-danger" type="submit">Delete</button>
+                    <button class="cursor-pointer rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700" type="submit">Delete</button>
                 </form>
             </div>
         </div>
 
-        <div class="profile-heading">
-            <span class="avatar avatar-large avatar-teal">{{ mb_strtoupper(mb_substr($student->name, 0, 1)) }}</span>
-            <div><p class="eyebrow">STUDENT PROFILE</p><h2>{{ $student->name }}</h2><p>{{ $student->email }}</p></div>
+        <div class="mt-5 flex items-center gap-4">
+            <span class="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-teal-100 text-xl font-bold text-teal-700">{{ mb_strtoupper(mb_substr($student->name, 0, 1)) }}</span>
+            <div><p class="text-xs font-bold uppercase tracking-widest text-gray-400">STUDENT PROFILE</p><h2 class="mt-1 text-xl font-bold text-gray-950">{{ $student->name }}</h2><p class="mt-1 text-sm text-gray-500">{{ $student->email }}</p></div>
         </div>
 
-        <dl class="detail-grid">
-            <div class="detail-item"><dt>Phone number</dt><dd>{{ $student->phone }}</dd></div>
-            <div class="detail-item"><dt>Date of birth</dt><dd>{{ $student->date_of_birth?->format('F j, Y') ?? 'Not provided' }}</dd></div>
-            <div class="detail-item"><dt>Age</dt><dd>{{ $student->age ?? 'Not available' }}</dd></div>
-            <div class="detail-item detail-item-wide"><dt>Address</dt><dd>{{ $student->address ?: 'Not provided' }}</dd></div>
-            <div class="detail-item"><dt>Record created</dt><dd>{{ $student->created_at->format('F j, Y') }}</dd></div>
-            <div class="detail-item"><dt>Last updated</dt><dd>{{ $student->updated_at->format('F j, Y') }}</dd></div>
+        <dl class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div class="rounded-md border border-gray-100 p-4"><dt class="text-xs font-medium uppercase tracking-wide text-gray-500">Phone number</dt><dd class="mt-1 font-semibold text-gray-900">{{ $student->phone }}</dd></div>
+            <div class="rounded-md border border-gray-100 p-4"><dt class="text-xs font-medium uppercase tracking-wide text-gray-500">Date of birth</dt><dd class="mt-1 font-semibold text-gray-900">{{ $student->date_of_birth?->format('F j, Y') ?? 'Not provided' }}</dd></div>
+            <div class="rounded-md border border-gray-100 p-4"><dt class="text-xs font-medium uppercase tracking-wide text-gray-500">Age</dt><dd class="mt-1 font-semibold text-gray-900">{{ $student->age ?? 'Not available' }}</dd></div>
+            <div class="rounded-md border border-gray-100 p-4 md:col-span-2"><dt class="text-xs font-medium uppercase tracking-wide text-gray-500">Address</dt><dd class="mt-1 font-semibold text-gray-900">{{ $student->address ?: 'Not provided' }}</dd></div>
+            <div class="rounded-md border border-gray-100 p-4"><dt class="text-xs font-medium uppercase tracking-wide text-gray-500">Record created</dt><dd class="mt-1 font-semibold text-gray-900">{{ $student->created_at->format('F j, Y') }}</dd></div>
+            <div class="rounded-md border border-gray-100 p-4"><dt class="text-xs font-medium uppercase tracking-wide text-gray-500">Last updated</dt><dd class="mt-1 font-semibold text-gray-900">{{ $student->updated_at->format('F j, Y') }}</dd></div>
         </dl>
     </section>
 @endsection
